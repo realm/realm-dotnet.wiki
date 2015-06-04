@@ -32,8 +32,7 @@ This solution would work like the one shown above with dynamically generated cla
 
 ###Classes extended at build-time
 
-    [Realm.Object]
-    public class Person
+    public class Person : RealmObject
     {
         private string FirstName { get; set; }
         private string LastName { get; set; }
