@@ -30,6 +30,32 @@ This solution requires an implementation of Property<> that knows its own column
 This solution would work like the one shown above with dynamically generated classes. The difference being that the class is generated during build. This is possible using [Fody](https://github.com/Fody/Fody), and would satisfy most of our criteria. However, the class solution will probably be most preferable.
 
 
+###Attribute with build-time woven Get/SetValue
+
+In order to allow inheritance hierarchies, it might be preferable to use attributes rather than a base class for Realm Objects. This would require management of the individual objects to take place in a different place (the most obvious one being inside the Realm class), as the objects would have no place to store a row index and a Realm link. Storing them there would require additional run-time lookups when accessing. A quick prototype would look like this:
+
+    public class Realm
+    {
+        private static Dictionary<object, Realm> connections;
+        private static Dictionary<object, int> rowIndices;
+
+        public static void SetValue<T>(object @object, string propertyName, T value)
+        {
+            var realm = connections[@object];
+            var rowIndex = rowIndices[@object];
+            realm.SetValue<T>(rowIndex, propertyName, value);
+        }
+
+        public void SetValue(propertyName, T value)
+        {
+            // ...
+        }
+
+The woven SetValue on the RealmObject would call the static version here and give it's own this-pointer as the first parameter.
+This solution would work and it's possible that the lookups could be injected into the RealmObject during build time somehow, but it's rather complex.
+The more severe issue with this solution however, is that by allowing inheritance, we suggest that Realm itself supports it in a polymorphic way, which is not (currently) the case. Thus, searching a table of Car's would not find the given Ford's. This is likely more confusing than helping.
+
+
 ###Classes extended at build-time
 
     public class Person : RealmObject
@@ -37,7 +63,7 @@ This solution would work like the one shown above with dynamically generated cla
         private string FirstName { get; set; }
         private string LastName { get; set; }
 
-        public string FullName      // Implicit Realm.Ignore because it's not an auto-propery
+        public string FullName
         {
             get
             {
